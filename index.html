@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Juros Compostos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f0f4f8;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #0f172a;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #475569;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+    }
+
+    .results {
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      display: none;
+    }
+
+    .result-card {
+      background-color: #f8fafc;
+      padding: 12px 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 4px solid #cbd5e1;
+    }
+
+    .result-card.total {
+      border-left-color: #10b981;
+      background-color: #ecfdf5;
+    }
+
+    .result-card.invested {
+      border-left-color: #3b82f6;
+    }
+
+    .result-card.interest {
+      border-left-color: #f59e0b;
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      color: #475569;
+    }
+
+    .result-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .result-card.total .result-value {
+      color: #059669;
+      font-size: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Calculadora de Juros Compostos</h1>
+
+    <div class="input-group">
+      <label for="valorInicial">Valor Inicial (R$)</label>
+      <input type="number" id="valorInicial" placeholder="0,00" value="1000" min="0" step="0.01">
+    </div>
+
+    <div class="input-group">
+      <label for="aporteMensal">Aporte Mensal (R$)</label>
+      <input type="number" id="aporteMensal" placeholder="0,00" value="200" min="0" step="0.01">
+    </div>
+
+    <div class="input-group">
+      <label for="taxaJuros">Taxa de Juros (%)</label>
+      <div class="row">
+        <input type="number" id="taxaJuros" placeholder="Ex: 10" value="1" min="0" step="0.01">
+        <select id="tipoTaxa">
+          <option value="mensal">Mensal</option>
+          <option value="anual">Anual</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label for="periodo">Período</label>
+      <div class="row">
+        <input type="number" id="periodo" placeholder="Ex: 12" value="12" min="1" step="1">
+        <select id="tipoPeriodo">
+          <option value="meses">Meses</option>
+          <option value="anos">Anos</option>
+        </select>
+      </div>
+    </div>
+
+    <button onclick="calcularJuros()">Calcular</button>
+
+    <div class="results" id="resultados">
+      <div class="result-card total">
+        <span class="result-label">Valor Total Final</span>
+        <span class="result-value" id="resTotal">R$ 0,00</span>
+      </div>
+      <div class="result-card invested">
+        <span class="result-label">Total Investido</span>
+        <span class="result-value" id="resInvestido">R$ 0,00</span>
+      </div>
+      <div class="result-card interest">
+        <span class="result-label">Total em Juros</span>
+        <span class="result-value" id="resJuros">R$ 0,00</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function formatarMoeda(valor) {
+      return valor.toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+    }
+
+    function calcularJuros() {
+      const valorInicial = parseFloat(document.getElementById('valorInicial').value) || 0;
+      const aporteMensal = parseFloat(document.getElementById('aporteMensal').value) || 0;
+      const taxaInput = parseFloat(document.getElementById('taxaJuros').value) || 0;
+      const tipoTaxa = document.getElementById('tipoTaxa').value;
+      const periodoInput = parseInt(document.getElementById('periodo').value) || 0;
+      const tipoPeriodo = document.getElementById('tipoPeriodo').value;
+
+      if (periodoInput <= 0) {
+        alert('Por favor, insira um período válido.');
+        return;
+      }
+
+      // Converte o período total para meses
+      const totalMeses = tipoPeriodo === 'anos' ? periodoInput * 12 : periodoInput;
+
+      // Converte a taxa anual para mensal equivalente, se necessário
+      let taxaMensal = taxaInput / 100;
+      if (tipoTaxa === 'anual') {
+        taxaMensal = Math.pow(1 + taxaMensal, 1 / 12) - 1;
+      }
+
+      let montante = valorInicial;
+      let totalInvestido = valorInicial;
+
+      // Calcula mês a mês (aportes feitos no final de cada mês)
+      for (let i = 0; i < totalMeses; i++) {
+        montante = montante * (1 + taxaMensal) + aporteMensal;
+        totalInvestido += aporteMensal;
+      }
+
+      const totalJuros = montante - totalInvestido;
+
+      // Exibe os resultados
+      document.getElementById('resTotal').innerText = formatarMoeda(montante);
+      document.getElementById('resInvestido').innerText = formatarMoeda(totalInvestido);
+      document.getElementById('resJuros').innerText = formatarMoeda(totalJuros);
+      document.getElementById('resultados').style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
